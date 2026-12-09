@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>spirit</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Library view -->
+  <section id="library">
+    <header class="lib-header">
+      <h1><span class="logo-mark">∅</span> spirit</h1>
+      <p class="tagline">a quiet reader for spiritual texts</p>
+    </header>
+    <div id="continue"></div>
+    <div id="shelf"></div>
+    <footer class="lib-footer">
+      all texts public domain · offline · no accounts, no tracking
+    </footer>
+  </section>
+
+  <!-- Reader view -->
+  <section id="reader" hidden>
+    <aside id="toc">
+      <button id="back-btn" title="Back to library (Esc)">← library</button>
+      <h2 id="toc-title"></h2>
+      <p id="toc-meta"></p>
+      <div id="toc-books"></div>
+    </aside>
+    <main id="page-wrap">
+      <div id="toolbar">
+        <button id="prev-ch" title="Previous chapter ([)">←</button>
+        <span id="crumb"></span>
+        <button id="next-ch" title="Next chapter (])">→</button>
+        <span class="spacer"></span>
+        <input id="search" type="search" placeholder="search this text…  ( / )">
+        <button id="bookmark-btn" title="Bookmark this spot">⚑ bookmark</button>
+        <button id="bookmarks-btn" title="Your bookmarks">bookmarks</button>
+        <span class="settings">
+          <button id="font-down" title="Smaller text">A−</button>
+          <button id="font-up" title="Larger text">A+</button>
+          <button id="width-btn" title="Toggle line width">⇔</button>
+        </span>
+      </div>
+      <div id="search-results" hidden></div>
+      <div id="bookmarks-panel" hidden></div>
+      <article id="page" tabindex="0"></article>
+    </main>
+  </section>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>

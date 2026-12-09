@@ -1,0 +1,132 @@
+/* spirit — nightshadeNeon */
+:root {
+  --bg: #000000;
+  --surface: #0a0a12;
+  --surface-2: #11111e;
+  --text: #e8e8f0;
+  --muted: #8a8aa3;
+  --pink: #ff10f0;
+  --green: #39ff14;
+  --cyan: #00ffff;
+  --red: #ff3131;
+  --border: #23233a;
+  --font-ui: "OpenMono", "JetBrains Mono", ui-monospace, monospace;
+  --font-read: "Noto Sans", "OpenMono", system-ui, sans-serif;
+  --read-size: 19px;
+  --read-width: 42rem;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+body { font-family: var(--font-ui); }
+button {
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  font-family: var(--font-ui); font-size: 13px;
+  padding: 5px 10px; cursor: pointer;
+}
+button:hover { border-color: var(--pink); color: var(--pink); }
+input[type="search"] {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  font-family: var(--font-ui); font-size: 13px; padding: 5px 10px; width: 220px;
+}
+input[type="search"]:focus { outline: none; border-color: var(--cyan); }
+
+/* ---------- library ---------- */
+#library { max-width: 880px; margin: 0 auto; padding: 48px 24px 32px; }
+.lib-header h1 { font-size: 44px; margin: 0; letter-spacing: 2px; }
+.logo-mark { color: var(--pink); text-shadow: 0 0 18px var(--pink); }
+.tagline { color: var(--muted); margin: 6px 0 36px; }
+.tradition { color: var(--cyan); font-size: 14px; letter-spacing: 3px;
+  text-transform: uppercase; margin: 32px 0 12px; }
+.card {
+  display: block; width: 100%; text-align: left;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 18px 20px; margin-bottom: 12px;
+}
+.card:hover { border-color: var(--pink); color: var(--text);
+  box-shadow: 0 0 24px rgba(255, 16, 240, 0.15); }
+.card h3 { margin: 0 0 4px; font-size: 20px; color: var(--text); }
+.card .meta { color: var(--green); font-size: 12px; margin-bottom: 8px; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5;
+  font-family: var(--font-read); }
+#continue .card { border-color: var(--green); }
+#continue .card:hover { border-color: var(--green);
+  box-shadow: 0 0 24px rgba(57, 255, 20, 0.15); }
+.continue-label { color: var(--green); font-size: 12px; letter-spacing: 3px;
+  text-transform: uppercase; margin-bottom: 12px; }
+.lib-footer { color: var(--muted); font-size: 12px; margin-top: 48px;
+  text-align: center; }
+
+/* ---------- reader ---------- */
+#reader { display: flex; height: 100vh; }
+#reader[hidden] { display: none; }
+#toc {
+  width: 260px; flex: none; overflow-y: auto;
+  background: var(--surface); border-right: 1px solid var(--border);
+  padding: 16px 12px;
+}
+#toc h2 { font-size: 18px; margin: 16px 4px 2px; }
+#toc-meta { color: var(--muted); font-size: 12px; margin: 0 4px 16px; }
+.toc-book { margin-bottom: 2px; }
+.toc-book > button {
+  width: 100%; text-align: left; background: none; border: none;
+  padding: 6px 8px; font-size: 14px; border-radius: 6px;
+}
+.toc-book > button:hover { background: var(--surface-2); color: var(--cyan); }
+.toc-book.open > button { color: var(--cyan); }
+.toc-chapters { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px 10px; }
+.toc-chapters button { min-width: 34px; padding: 3px 6px; font-size: 12px; }
+.toc-chapters button.current { border-color: var(--pink); color: var(--pink); }
+
+#page-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#toolbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+#crumb { color: var(--cyan); font-size: 14px; }
+.spacer { flex: 1; }
+.settings { display: flex; gap: 4px; }
+
+#page {
+  flex: 1; overflow-y: auto; outline: none;
+  padding: 40px 24px 80px;
+}
+#page .inner { max-width: var(--read-width); margin: 0 auto; }
+#page h2.chapter-title {
+  font-family: var(--font-ui); font-size: 15px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--pink); margin: 0 0 28px;
+}
+.unit {
+  font-family: var(--font-read); font-size: var(--read-size);
+  line-height: 1.75; margin: 0 0 14px;
+}
+.unit .n {
+  color: var(--green); font-family: var(--font-ui);
+  font-size: 0.62em; vertical-align: super; margin-right: 6px;
+  user-select: none;
+}
+.unit.flash { background: rgba(255, 16, 240, 0.18); border-radius: 4px; }
+
+/* ---------- panels ---------- */
+#search-results, #bookmarks-panel {
+  max-height: 40vh; overflow-y: auto;
+  border-bottom: 1px solid var(--border); background: var(--surface);
+  padding: 12px 16px;
+}
+#search-results[hidden], #bookmarks-panel[hidden] { display: none; }
+.panel-head { color: var(--muted); font-size: 12px; letter-spacing: 2px;
+  text-transform: uppercase; margin-bottom: 10px; }
+.result, .bookmark-row {
+  display: flex; gap: 12px; align-items: baseline; width: 100%;
+  text-align: left; background: none; border: none; border-radius: 6px;
+  padding: 7px 8px; font-size: 14px;
+}
+.result:hover, .bookmark-row:hover { background: var(--surface-2); color: var(--text); }
+.result .ref, .bookmark-row .ref { color: var(--cyan); flex: none; font-size: 12px; }
+.result .snippet { color: var(--muted); font-family: var(--font-read);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bookmark-row .label { flex: 1; }
+.bookmark-row .del { color: var(--red); flex: none; }
+.empty { color: var(--muted); font-size: 14px; padding: 4px 8px; }
