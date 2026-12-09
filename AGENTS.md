@@ -31,6 +31,7 @@ under `spirit:` keys. No accounts, no network, no telemetry — ever.
   "unitLabel": "verse",           // or "paragraph"
   "books": [
     { "name": "Genesis",
+      "section": "Old Testament",  // optional TOC header label
       "chapters": [
         { "n": 1, "units": [ { "n": 1, "text": "In the beginning…" } ] }
       ] }
@@ -38,7 +39,9 @@ under `spirit:` keys. No accounts, no network, no telemetry — ever.
 }
 ```
 
-Single-book works (Tao Te Ching) use one entry in `books`. Chapter and
+Single-book works (Tao Te Ching) use one entry in `books`. The optional
+per-book `section` (Old Testament / Deuterocanon / Apocrypha / New
+Testament) renders as a TOC header when it changes. Chapter and
 unit numbers are the text's own numbering, not array indexes.
 
 ## Rules

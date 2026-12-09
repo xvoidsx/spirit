@@ -98,7 +98,15 @@ async function openText(id, restore) {
 function buildToc() {
   const toc = $('#toc-books');
   toc.innerHTML = '';
+  let lastSection = null;
   current.books.forEach((book, bi) => {
+    if (book.section && book.section !== lastSection) {
+      lastSection = book.section;
+      const head = document.createElement('div');
+      head.className = 'toc-section';
+      head.textContent = book.section;
+      toc.appendChild(head);
+    }
     const wrap = document.createElement('div');
     wrap.className = 'toc-book' + (bi === bookIdx ? ' open' : '');
     const btn = document.createElement('button');

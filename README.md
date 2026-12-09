@@ -16,19 +16,22 @@ strategy: if it isn't free for everyone, forever, it doesn't ship.
 
 | Text | Tradition | Translation | License | Source |
 |---|---|---|---|---|
-| King James Bible | Christianity | KJV, 1769 text | Public domain (US) | [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) |
-| World English Bible | Christianity | WEB Classic | Public domain | [eBible.org](https://ebible.org/Scriptures/details.php?id=eng-web) via HelloAO |
+| King James Bible | Christianity | KJV, 1769 text, with Apocrypha | Public domain (US) | [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) |
+| World English Bible | Christianity | WEB Classic, with deuterocanon | Public domain | [eBible.org](https://ebible.org/Scriptures/details.php?id=eng-web) via HelloAO |
+| 1 Enoch | Lost Books | R. H. Charles, 1917 | Public domain | [Wikisource](https://en.wikisource.org/wiki/The_Book_of_Enoch_(Charles)) |
+| Book of Jasher | Lost Books | 1840 English translation | Public domain | [Wikisource](https://en.wikisource.org/wiki/Sefer_Ha-yashar,_or,_the_Book_of_Jasher_(1840)) |
 | Tao Te Ching | Taoism | James Legge, 1891 | Public domain | Sacred Books of the East vol. 39, via [Wikisource](https://en.wikisource.org/wiki/Tao_Teh_King) |
 
 Modern copyrighted translations (ESV, NIV, …) are deliberately absent.
 The Berean Standard Bible — dedicated to the public domain in 2023 — is
 first in line to join the shelf.
 
-## features (v0.1)
+## features (v0.2)
 
 - Library grouped by tradition, with **continue reading** where you left off
 - Reading position saved per text, restored on reopen
 - Book / chapter navigation, verse & paragraph numbers
+- Deuterocanon / Apocrypha between the testaments, labeled in the table of contents
 - Bookmarks with labels, across all texts
 - Full-text search within the open text
 - Font size and line-width settings
@@ -42,7 +45,14 @@ npm install
 npm start
 ```
 
-Package installers (AppImage/deb, dmg, nsis) with electron-builder:
+Linux packages (deb + AppImage) are on the
+[releases page](https://github.com/xvoidsx/spirit/releases). Install the deb:
+
+```sh
+sudo apt install ./spirit_0.2.0_amd64.deb
+```
+
+Or build packages yourself with electron-builder:
 
 ```sh
 npm run dist
@@ -60,6 +70,8 @@ read the same corpus. See `AGENTS.md` for the format spec and
 ## roadmap
 
 - Berean Standard Bible (public domain since 2023)
+- Book of Jubilees (Charles) — waiting on a clean proofread source;
+  the Gospel of Thomas has no public-domain English translation yet
 - More traditions: Upanishads & Dhammapada (Müller), Bhagavad Gita,
   Meditations — all public-domain translations
 - Parallel columns (KJV beside WEB beside BSB)

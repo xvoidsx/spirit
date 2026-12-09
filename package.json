@@ -1,1 +1,42 @@
-{"author":"xvoidsx","build":{"appId":"org.xvoidsx.spirit","files":[{"filter":["main.js","preload.js","src/**/*","corpus/**/*","package.json"],"from":"."}],"linux":{"category":"Education","target":["AppImage","deb"]},"mac":{"category":"public.app-category.education","target":["dmg"]},"productName":"spirit","win":{"target":["nsis"]}},"description":"a beautiful reader for various spiritual texts","devDependencies":{"electron":"^33.0.0","electron-builder":"^25.0.0"},"license":"MIT","main":"main.js","name":"spirit","scripts":{"dist":"electron-builder","pack":"electron-builder --dir","start":"electron ."},"version":"0.1.0"}
+{
+  "author": "xvoidsx",
+  "build": {
+    "appId": "org.xvoidsx.spirit",
+    "files": [
+      {
+        "filter": [
+          "main.js",
+          "preload.js",
+          "src/**/*",
+          "corpus/**/*",
+          "package.json"
+        ],
+        "from": "."
+      }
+    ],
+    "linux": {
+      "category": "Education",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "maintainer": "xvoidsx"
+    },
+    "productName": "spirit"
+  },
+  "description": "a beautiful reader for various spiritual texts",
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "license": "MIT",
+  "main": "main.js",
+  "name": "spirit",
+  "scripts": {
+    "dist": "electron-builder",
+    "pack": "electron-builder --dir",
+    "start": "electron ."
+  },
+  "version": "0.2.0",
+  "homepage": "https://github.com/xvoidsx/spirit"
+}

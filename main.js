@@ -10,13 +10,18 @@ function corpusFiles() {
 
 // Library index: metadata only, no book content.
 ipcMain.handle('corpus:list', () => {
-  return corpusFiles().map((file) => {
+  const texts = corpusFiles().map((file) => {
     const data = JSON.parse(fs.readFileSync(path.join(CORPUS_DIR, file), 'utf8'));
     const { books, ...meta } = data;
     meta.bookCount = books.length;
     meta.chapterCount = books.reduce((n, b) => n + b.chapters.length, 0);
     return meta;
   });
+  // Shelf order: Bibles first, then lost books, then other traditions.
+  const order = { Christianity: 0, 'Lost Books': 1 };
+  return texts.sort((a, b) =>
+    (order[a.tradition] ?? 2) - (order[b.tradition] ?? 2) ||
+    a.title.localeCompare(b.title));
 });
 
 // Full text of one work, by id.
