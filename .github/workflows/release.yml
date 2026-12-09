@@ -11,11 +11,7 @@ permissions:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,24 +21,21 @@ jobs:
       - run: npm ci
       # NOTE: no GH_TOKEN on the build step — electron-builder would try
       # to publish and fail. The release step below handles publishing.
-      - run: npx electron-builder --publish never
+      # Linux only for now (deb + AppImage).
+      - run: npx electron-builder --linux --publish never
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
           files: |
             dist/*.AppImage
             dist/*.deb
-            dist/*.dmg
-            dist/*.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-artifact@v4
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
-          name: spirit-${{ matrix.os }}
+          name: spirit-linux
           path: |
             dist/*.AppImage
             dist/*.deb
-            dist/*.dmg
-            dist/*.exe
           if-no-files-found: ignore
