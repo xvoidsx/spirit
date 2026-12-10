@@ -11,47 +11,98 @@
 
   <!-- Library view -->
   <section id="library">
-    <header class="lib-header">
-      <h1><span class="logo-mark">∅</span> spirit</h1>
-      <p class="tagline">a quiet reader for spiritual texts</p>
+    <header class="top-app-bar lib-app-bar">
+      <div class="app-bar-inner">
+        <h1 class="wordmark"><span class="logo-mark" aria-hidden="true">∅</span> spirit</h1>
+        <p class="tagline">a quiet reader for spiritual texts</p>
+      </div>
     </header>
-    <div id="continue"></div>
-    <div id="shelf"></div>
-    <footer class="lib-footer">
-      all texts public domain · offline · no accounts, no tracking
-    </footer>
+
+    <div class="lib-content">
+      <div class="search-bar" role="search">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="lib-search" type="search" autocomplete="off" spellcheck="false"
+               placeholder="Search title, translator, or tradition…  ( / )"
+               aria-label="Search the library by title, translator, or tradition">
+      </div>
+
+      <div id="tradition-chips" class="chip-row" role="group" aria-label="Filter by tradition"></div>
+
+      <div id="continue"></div>
+      <div id="shelf"></div>
+      <p id="shelf-empty" class="empty-state" hidden>
+        Nothing on the shelf matches that. Try another search, or pick “All”.
+      </p>
+
+      <footer class="lib-footer">
+        all texts public domain · offline · no accounts, no tracking
+      </footer>
+    </div>
   </section>
 
   <!-- Reader view -->
   <section id="reader" hidden>
-    <aside id="toc">
-      <button id="back-btn" title="Back to library (Esc)">← library</button>
-      <h2 id="toc-title"></h2>
-      <p id="toc-meta"></p>
-      <div id="toc-books"></div>
+    <aside id="toc" class="nav-drawer" aria-label="Table of contents">
+      <div class="drawer-head">
+        <h2 id="toc-title"></h2>
+        <p id="toc-meta"></p>
+      </div>
+      <nav id="toc-books"></nav>
     </aside>
+
     <main id="page-wrap">
-      <div id="toolbar">
-        <button id="prev-ch" title="Previous chapter ([)">←</button>
-        <span id="crumb"></span>
-        <button id="next-ch" title="Next chapter (])">→</button>
+      <div id="toolbar" class="top-app-bar reader-app-bar">
+        <button id="back-btn" class="icon-btn" title="Back to library (Esc)"
+                aria-label="Back to library">←</button>
+        <button id="prev-ch" class="icon-btn" title="Previous chapter ([)"
+                aria-label="Previous chapter">‹</button>
+        <span id="crumb" class="app-bar-title"></span>
+        <button id="next-ch" class="icon-btn" title="Next chapter (])"
+                aria-label="Next chapter">›</button>
         <span class="spacer"></span>
-        <input id="search" type="search" placeholder="search this text…  ( / )">
-        <button id="bookmark-btn" title="Bookmark this spot">⚑ bookmark</button>
-        <button id="bookmarks-btn" title="Your bookmarks">bookmarks</button>
-        <span class="settings">
-          <button id="font-down" title="Smaller text">A−</button>
-          <button id="font-up" title="Larger text">A+</button>
-          <button id="width-btn" title="Toggle line width">⇔</button>
+        <div class="search-field" role="search">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="search" type="search" autocomplete="off" spellcheck="false"
+                 placeholder="search…  ( / )"
+                 aria-label="Search within this text">
+        </div>
+        <button id="bookmark-btn" class="icon-btn" title="Bookmark this spot (b)"
+                aria-label="Bookmark this spot">⚑</button>
+        <button id="bookmarks-btn" class="icon-btn" title="Your bookmarks"
+                aria-label="Your bookmarks">▤</button>
+        <span class="settings" role="group" aria-label="Reading settings">
+          <button id="font-down" class="icon-btn icon-btn--text" title="Smaller text"
+                  aria-label="Smaller text">A−</button>
+          <button id="font-up" class="icon-btn icon-btn--text" title="Larger text"
+                  aria-label="Larger text">A+</button>
+          <button id="width-btn" class="icon-btn" title="Toggle line width"
+                  aria-label="Toggle line width" aria-pressed="false">⇔</button>
         </span>
       </div>
-      <div id="search-results" hidden></div>
-      <div id="bookmarks-panel" hidden></div>
-      <article id="page" tabindex="0"></article>
+
+      <div id="search-results" class="sheet" hidden></div>
+      <div id="bookmarks-panel" class="sheet" hidden></div>
+      <article id="page" tabindex="0" aria-label="Reading page"></article>
     </main>
   </section>
 
 </div>
+
+<!-- Bookmark label dialog (M3 basic dialog) -->
+<div id="bookmark-dialog" class="dialog-scrim" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="bookmark-dialog-title">
+    <h2 id="bookmark-dialog-title" class="dialog-title">⚑ Bookmark this spot</h2>
+    <label class="filled-field">
+      <span class="filled-field-label">Label</span>
+      <input id="bookmark-label" type="text" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="dialog-actions">
+      <button id="bookmark-cancel" class="text-btn">Cancel</button>
+      <button id="bookmark-save" class="filled-btn">Save</button>
+    </div>
+  </div>
+</div>
+
 <script src="app.js"></script>
 </body>
 </html>

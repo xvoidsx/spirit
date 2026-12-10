@@ -1,6 +1,7 @@
 'use strict';
 
 /* spirit renderer — library, reader, bookmarks, search.
+   Material 3 chrome (hand-rolled), nightshadeNeon skin.
    State lives in localStorage; texts come from corpus/ via IPC. */
 
 const $ = (sel) => document.querySelector(sel);
@@ -18,11 +19,36 @@ let bookIdx = 0;
 let chapterIdx = 0;
 let settings = store.get('settings', { fontSize: 19, wide: false });
 
+/* Library filter state (client-side; not persisted). */
+let libQuery = '';
+let libTradition = 'All';
+
 function applySettings() {
   document.documentElement.style.setProperty('--read-size', settings.fontSize + 'px');
   document.documentElement.style.setProperty('--read-width', settings.wide ? '56rem' : '42rem');
+  $('#width-btn').setAttribute('aria-pressed', String(!!settings.wide));
   store.set('settings', settings);
 }
+
+/* ---------------- ripple (M3, vanilla) ---------------- */
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+document.addEventListener('pointerdown', (e) => {
+  if (reducedMotion.matches) return;
+  const host = e.target.closest(
+    'button, .card, .chip, .continue-card, .result, .toc-book > button');
+  if (!host || host.disabled) return;
+  const rect = host.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  const ink = document.createElement('span');
+  ink.className = 'ripple-ink';
+  ink.style.width = ink.style.height = size + 'px';
+  ink.style.left = (e.clientX - rect.left - size / 2) + 'px';
+  ink.style.top = (e.clientY - rect.top - size / 2) + 'px';
+  host.appendChild(ink);
+  ink.addEventListener('animationend', () => ink.remove());
+  setTimeout(() => ink.remove(), 600);
+});
 
 /* ---------------- library ---------------- */
 
@@ -45,36 +71,80 @@ async function showLibrary() {
     const label = document.createElement('div');
     label.className = 'continue-label';
     label.textContent = 'continue reading';
-    const card = document.createElement('button');
-    card.className = 'card';
-    card.innerHTML = `<h3></h3><div class="meta"></div><p></p>`;
+    const card = document.createElement('div');
+    card.className = 'continue-card';
+    card.innerHTML =
+      '<div class="continue-text"><h3></h3><div class="meta"></div><p></p></div>';
     card.querySelector('h3').textContent = meta.title;
     card.querySelector('.meta').textContent = pos.ref;
     card.querySelector('p').textContent = 'Pick up where you left off.';
-    card.onclick = () => openText(id, true);
+    const btn = document.createElement('button');
+    btn.className = 'filled-btn continue-btn';
+    btn.textContent = '▶ Continue';
+    btn.setAttribute('aria-label', `Continue reading ${meta.title}, ${pos.ref}`);
+    btn.onclick = () => openText(id, true);
+    card.appendChild(btn);
+    card.onclick = (e) => { if (e.target !== btn) openText(id, true); };
     cont.append(label, card);
   }
 
-  // Shelf grouped by tradition.
+  renderTraditionChips();
+  renderShelf();
+}
+
+function renderTraditionChips() {
+  const row = $('#tradition-chips');
+  row.innerHTML = '';
+  const traditions = ['All', ...new Set(texts.map((t) => t.tradition))];
+  if (!traditions.includes(libTradition)) libTradition = 'All';
+  for (const tradition of traditions) {
+    const chip = document.createElement('button');
+    chip.className = 'chip';
+    chip.textContent = tradition;
+    chip.setAttribute('aria-pressed', String(tradition === libTradition));
+    chip.onclick = () => {
+      libTradition = tradition;
+      renderTraditionChips();
+      renderShelf();
+    };
+    row.appendChild(chip);
+  }
+}
+
+function renderShelf() {
   const shelf = $('#shelf');
   shelf.innerHTML = '';
-  const traditions = [...new Set(texts.map((t) => t.tradition))];
+  const q = libQuery.trim().toLowerCase();
+  const matches = texts.filter((t) =>
+    (libTradition === 'All' || t.tradition === libTradition) &&
+    (!q || [t.title, t.translator, t.tradition]
+      .some((field) => field.toLowerCase().includes(q))));
+
+  $('#shelf-empty').hidden = matches.length > 0;
+
+  // Shelf grouped by tradition, cards in a responsive grid.
+  const traditions = [...new Set(matches.map((t) => t.tradition))];
   for (const tradition of traditions) {
     const head = document.createElement('div');
     head.className = 'tradition';
     head.textContent = tradition;
     shelf.appendChild(head);
-    for (const meta of texts.filter((t) => t.tradition === tradition)) {
+    const grid = document.createElement('div');
+    grid.className = 'shelf-grid';
+    for (const meta of matches.filter((t) => t.tradition === tradition)) {
       const card = document.createElement('button');
       card.className = 'card';
-      card.innerHTML = `<h3></h3><div class="meta"></div><p></p>`;
+      card.innerHTML =
+        '<div class="eyebrow"></div><h3></h3><div class="meta"></div><p></p>';
+      card.querySelector('.eyebrow').textContent = meta.tradition;
       card.querySelector('h3').textContent = meta.title;
       card.querySelector('.meta').textContent =
         `${meta.translator} · ${meta.license}`;
       card.querySelector('p').textContent = meta.description;
       card.onclick = () => openText(meta.id, true);
-      shelf.appendChild(card);
+      grid.appendChild(card);
     }
+    shelf.appendChild(grid);
   }
 }
 
@@ -108,17 +178,24 @@ function buildToc() {
       toc.appendChild(head);
     }
     const wrap = document.createElement('div');
-    wrap.className = 'toc-book' + (bi === bookIdx ? ' open' : '');
+    // M3 nav drawer: the book holding the current chapter gets the
+    // secondary-container active-indicator pill.
+    wrap.className = 'toc-book' +
+      (bi === bookIdx ? ' open active' : '');
     const btn = document.createElement('button');
     btn.textContent = book.name;
+    btn.setAttribute('aria-expanded', String(bi === bookIdx));
+    if (bi === bookIdx) btn.setAttribute('aria-current', 'true');
     btn.onclick = () => {
       const wasOpen = wrap.classList.contains('open');
       toc.querySelectorAll('.toc-book').forEach((el) => {
         el.classList.remove('open');
+        el.querySelector('button')?.setAttribute('aria-expanded', 'false');
         el.querySelector('.toc-chapters')?.remove();
       });
       if (!wasOpen) {
         wrap.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
         wrap.appendChild(chapterGrid(book, bi));
       }
     };
@@ -134,7 +211,11 @@ function chapterGrid(book, bi) {
   book.chapters.forEach((ch, ci) => {
     const b = document.createElement('button');
     b.textContent = ch.n;
-    if (bi === bookIdx && ci === chapterIdx) b.className = 'current';
+    b.setAttribute('aria-label', `${book.name}, chapter ${ch.n}`);
+    if (bi === bookIdx && ci === chapterIdx) {
+      b.className = 'current';
+      b.setAttribute('aria-current', 'true');
+    }
     b.onclick = () => gotoChapter(bi, ci, 0);
     grid.appendChild(b);
   });
@@ -143,15 +224,17 @@ function chapterGrid(book, bi) {
 
 function refLabel(bi = bookIdx, ci = chapterIdx) {
   const book = current.books[bi];
-  return current.books.length > 1
-    ? `${book.name} ${book.chapters[ci].n}`
-    : `Chapter ${book.chapters[ci].n}`;
+  if (current.books.length > 1) return `${book.name} ${book.chapters[ci].n}`;
+  const n = book.chapters[ci].n;
+  if (current.unitLabel === 'saying') return n === 0 ? 'Prologue' : `Saying ${n}`;
+  return `Chapter ${n}`;
 }
 
 function renderChapter(scrollTop = 0, flashUnit = null) {
   const book = current.books[bookIdx];
   const chapter = book.chapters[chapterIdx];
   $('#crumb').textContent = `${current.title} — ${refLabel()}`;
+  $('#crumb').title = `${current.title} — ${refLabel()}`;
   const page = $('#page');
   page.innerHTML = '';
   const inner = document.createElement('div');
@@ -220,16 +303,50 @@ function savePosition() {
   store.set('positions', positions);
 }
 
-/* ---------------- bookmarks ---------------- */
+/* ---------------- panels (M3 sheets) ---------------- */
 
 function hidePanels() {
   $('#search-results').hidden = true;
   $('#bookmarks-panel').hidden = true;
 }
 
+function panelHead(text) {
+  const head = document.createElement('div');
+  head.className = 'panel-head';
+  const span = document.createElement('span');
+  span.textContent = text;
+  const close = document.createElement('button');
+  close.className = 'icon-btn panel-close';
+  close.textContent = '✕';
+  close.title = 'Close panel';
+  close.setAttribute('aria-label', 'Close panel');
+  close.onclick = hidePanels;
+  head.append(span, close);
+  return head;
+}
+
+/* ---------------- bookmarks ---------------- */
+
+let dialogReturnFocus = null;
+
 function addBookmark() {
-  const label = prompt('Bookmark label:', refLabel());
-  if (label === null) return;
+  if (!current) return;
+  dialogReturnFocus = document.activeElement;
+  const input = $('#bookmark-label');
+  input.value = refLabel();
+  $('#bookmark-dialog').hidden = false;
+  input.focus();
+  input.select();
+}
+
+function closeBookmarkDialog() {
+  $('#bookmark-dialog').hidden = true;
+  (dialogReturnFocus || $('#page')).focus?.();
+  dialogReturnFocus = null;
+}
+
+function saveBookmark() {
+  const label = $('#bookmark-label').value.trim();
   const bookmarks = store.get('bookmarks', []);
   bookmarks.unshift({
     id: Date.now(),
@@ -242,6 +359,7 @@ function addBookmark() {
     scroll: $('#page').scrollTop,
   });
   store.set('bookmarks', bookmarks);
+  closeBookmarkDialog();
   showBookmarks();
 }
 
@@ -249,10 +367,14 @@ function showBookmarks() {
   const panel = $('#bookmarks-panel');
   $('#search-results').hidden = true;
   panel.hidden = false;
-  panel.innerHTML = '<div class="panel-head">bookmarks</div>';
+  panel.innerHTML = '';
+  panel.appendChild(panelHead('bookmarks'));
   const bookmarks = store.get('bookmarks', []);
   if (!bookmarks.length) {
-    panel.innerHTML += '<div class="empty">No bookmarks yet. ⚑ saves your spot.</div>';
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'No bookmarks yet. ⚑ saves your spot.';
+    panel.appendChild(empty);
     return;
   }
   for (const bm of bookmarks) {
@@ -260,8 +382,8 @@ function showBookmarks() {
     row.className = 'bookmark-row';
     const jump = document.createElement('button');
     jump.className = 'label';
-    jump.style.cssText = 'background:none;border:none;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:0';
     jump.textContent = `${bm.label} — ${bm.textTitle}, ${bm.ref}`;
+    jump.title = jump.textContent;
     jump.onclick = async () => {
       hidePanels();
       if (!current || current.id !== bm.textId) {
@@ -275,6 +397,7 @@ function showBookmarks() {
     del.className = 'del';
     del.textContent = '✕';
     del.title = 'Delete bookmark';
+    del.setAttribute('aria-label', `Delete bookmark ${bm.label}`);
     del.onclick = () => {
       store.set('bookmarks', store.get('bookmarks', []).filter((b) => b.id !== bm.id));
       showBookmarks();
@@ -290,27 +413,36 @@ function runSearch(query) {
   const panel = $('#search-results');
   $('#bookmarks-panel').hidden = true;
   panel.hidden = false;
+  panel.innerHTML = '';
   const q = query.trim().toLowerCase();
   if (q.length < 2) {
-    panel.innerHTML = '<div class="empty">Type at least two characters.</div>';
+    panel.appendChild(panelHead('search'));
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'Type at least two characters.';
+    panel.appendChild(empty);
     return;
   }
   const results = [];
-  current.books.forEach((book, bi) => {
-    book.chapters.forEach((ch, ci) => {
-      for (const unit of ch.units) {
+  outer:
+  for (let bi = 0; bi < current.books.length; bi++) {
+    const book = current.books[bi];
+    for (let ci = 0; ci < book.chapters.length; ci++) {
+      for (const unit of book.chapters[ci].units) {
         if (unit.text.toLowerCase().includes(q)) {
           results.push({ bi, ci, unit });
-          if (results.length >= 200) return;
+          if (results.length >= 200) break outer;
         }
       }
-    });
-  });
-  panel.innerHTML =
-    `<div class="panel-head">${results.length}${results.length >= 200 ? '+' : ''} ` +
-    `matches in ${current.title}</div>`;
+    }
+  }
+  panel.appendChild(panelHead(
+    `${results.length}${results.length >= 200 ? '+' : ''} matches in ${current.title}`));
   if (!results.length) {
-    panel.innerHTML += '<div class="empty">Nothing found.</div>';
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'Nothing found.';
+    panel.appendChild(empty);
     return;
   }
   for (const r of results) {
@@ -343,6 +475,21 @@ $('#font-up').onclick = () => { settings.fontSize = Math.min(30, settings.fontSi
 $('#font-down').onclick = () => { settings.fontSize = Math.max(13, settings.fontSize - 1); applySettings(); };
 $('#width-btn').onclick = () => { settings.wide = !settings.wide; applySettings(); };
 
+$('#bookmark-save').onclick = saveBookmark;
+$('#bookmark-cancel').onclick = closeBookmarkDialog;
+$('#bookmark-dialog').addEventListener('pointerdown', (e) => {
+  if (e.target === e.currentTarget) closeBookmarkDialog(); // scrim click
+});
+$('#bookmark-label').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); saveBookmark(); }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeBookmarkDialog(); }
+});
+
+$('#lib-search').addEventListener('input', (e) => {
+  libQuery = e.target.value;
+  renderShelf();
+});
+
 let searchTimer = null;
 $('#search').addEventListener('input', (e) => {
   clearTimeout(searchTimer);
@@ -355,8 +502,26 @@ $('#page').addEventListener('scroll', () => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if ($('#reader').hidden) return;
+  // The bookmark dialog owns the keyboard while open.
+  if (!$('#bookmark-dialog').hidden) {
+    if (e.key === 'Escape') { e.preventDefault(); closeBookmarkDialog(); }
+    return;
+  }
   const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
+
+  if ($('#reader').hidden) {
+    // Library: / focuses the shelf search, Esc clears it.
+    if (e.key === '/' && !typing) { $('#lib-search').focus(); e.preventDefault(); }
+    else if (e.key === 'Escape' && typing) {
+      const input = $('#lib-search');
+      input.value = '';
+      libQuery = '';
+      renderShelf();
+      input.blur();
+    }
+    return;
+  }
+
   if (e.key === 'Escape') {
     if (typing) { document.activeElement.blur(); hidePanels(); }
     else { savePosition(); showLibrary(); }

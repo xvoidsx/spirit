@@ -11,15 +11,33 @@ Sources (all public domain):
   - 1 Enoch: R. H. Charles 1917, Wikisource chapter pages (proofread)
   - Book of Jasher: 1840 English translation, Wikisource (proofread;
     ch. 1-10 from scan-page verse templates, ch. 11-91 chapter pages)
+  - Gospel of Thomas: Mark M. Mattison translation, explicitly
+    committed to the public domain by the translator (gospels.net/thomas)
+  - Dhammapada: F. Max Müller 1881 (Sacred Books of the East vol. 10),
+    Wikisource single-page transcription with verse templates
+  - Bhagavad Gita: Edwin Arnold, The Song Celestial 1885 (poetic
+    translation), Project Gutenberg #2388
+  - Analects: James Legge 1861 (Chinese Classics), Gutenberg #3330
+  - Meditations: George Long 1862 (Thoughts of Marcus Aurelius
+    Antoninus), Project Gutenberg #15877
+  - (Zhuangzi, Legge 1891, deliberately absent: Wikisource has no
+    transcribed/proofread text yet — "The Writings of Kwang-dze" is a
+    red link and SBE vols. 39-40 are untranscluded scans only.)
 
 Usage: python3 tools/build-corpus.py <raw-dir>
   <raw-dir> contains kjva.json, web-helloao.json,
   tao-teh-king-legge-1891.txt, lost/enoch-wikitext.json,
-  lost/jasher-chapters.json, lost/jasher-wikitext.json
+  lost/jasher-chapters.json, lost/jasher-wikitext.json,
+  thomas-mattison.html, dhammapada-muller-wikitext.json,
+  bhagavad-gita-arnold-2388.txt, analects-legge-3330.txt,
+  meditations-long-15877.txt
+Builders whose raw file is missing are skipped with a note, so a
+partial raw dir rebuilds only what it has.
 Output: corpus/<id>.json in the spirit corpus format (see AGENTS.md).
 Books may carry a "section" label (Old Testament / Deuterocanon /
 Apocrypha / New Testament); the reader shows it as a TOC header.
 """
+import html
 import json
 import os
 import re
@@ -296,9 +314,323 @@ def build_jasher():
     })
 
 
+ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
+
+
+def roman(s):
+    v = 0
+    for i, ch in enumerate(s):
+        v += (-ROMAN_VALUES[ch]
+              if i + 1 < len(s) and ROMAN_VALUES[ch] < ROMAN_VALUES[s[i + 1]]
+              else ROMAN_VALUES[ch])
+    return v
+
+
+def clean_ws(text):
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def build_thomas():
+    # Mattison's page: <p> blocks — "Prologue", its text, then
+    # "Saying N: <editorial title>" headings each followed by the
+    # saying's paragraph(s), then translation notes. Editorial titles
+    # are dropped; saying numbers are the text's own. One chapter per
+    # saying (prologue = chapter 0) so TOC/search/bookmarks land on a
+    # saying, each chapter holding its single unit n = saying number.
+    raw = open(os.path.join(RAW, "thomas-mattison.html"),
+               encoding="utf-8").read()
+    assert "committed to the public domain" in raw, \
+        "Mattison public-domain dedication not found in source"
+    paras = []
+    for p in re.findall(r"<p[^>]*>(.*?)</p>", raw, re.S):
+        p = re.sub(r"<br\s*/?>", " ", p)
+        p = clean_ws(html.unescape(re.sub(r"<[^>]+>", " ", p)))
+        if p:
+            paras.append(p)
+    start = paras.index("Prologue")
+    assert re.match(r"Saying 1:", paras[start + 2]), paras[start:start + 3]
+    chapters = [{"n": 0, "units": [{"n": 0, "text": paras[start + 1]}]}]
+    i = start + 2
+    while i < len(paras):
+        m = re.match(r"Saying (\d+):", paras[i])
+        if not m:
+            break
+        n = int(m.group(1))
+        body = []
+        i += 1
+        while i < len(paras) and not re.match(r"Saying \d+:", paras[i]) \
+                and paras[i] != "The Gospel According to Thomas":
+            body.append(paras[i])
+            i += 1
+        assert body, f"Thomas saying {n} empty"
+        chapters.append({"n": n,
+                         "units": [{"n": n, "text": " ".join(body)}]})
+    assert [c["n"] for c in chapters] == list(range(0, 115)), \
+        [c["n"] for c in chapters]
+    write({
+        "id": "gospel-of-thomas-mattison",
+        "title": "Gospel of Thomas",
+        "tradition": "Lost Books",
+        "translator": "Mark M. Mattison (2015)",
+        "year": 2015,
+        "license": "Public domain (dedicated by the translator)",
+        "source": {
+            "name": "Mark M. Mattison translation, gospels.net",
+            "url": "https://gospels.net/thomas",
+        },
+        "description": "114 sayings of Jesus, no narrative — composed "
+                       "probably in the 2nd century, preserved in Coptic "
+                       "at Nag Hammadi. Mattison's translation is "
+                       "dedicated to the public domain.",
+        "unitLabel": "saying",
+        "books": [{"name": "Gospel of Thomas", "chapters": chapters}],
+    })
+
+
+def build_dhammapada():
+    # Wikisource single page: ==Chapter N: Title== headings and
+    # {{verse|chapter=R|verse=V}} templates with global verse numbers.
+    # Müller sometimes translates a verse pair as one paragraph,
+    # numbered inline "58, 59." — those stay one unit (n = first of
+    # the pair) covering both verses: 414 units, 423 verses. Chapter
+    # assignment comes from the headings, not the templates (the last
+    # chapter's templates wrongly say chapter=XXV for XXVI).
+    raw = json.load(open(os.path.join(RAW, "dhammapada-muller-wikitext.json"),
+                         encoding="utf-8"))
+    text = raw["Dhammapada (Muller)"]
+    text = text[text.index("==Chapter I:"):]
+    text = text[:text.index("{{translation license")]
+    heads = list(re.finditer(r"(?m)^==Chapter ([IVX]+)[ :].*==$", text))
+    assert [roman(m.group(1)) for m in heads] == list(range(1, 27))
+    token = re.compile(
+        r"\{\{verse\|chapter=[IVX]+\|verse=(\d+)\}\}|(?<=\s)(\d+), (\d+)\.\s")
+    chapters, covered = [], []
+    for i, head in enumerate(heads):
+        seg = text[head.end():heads[i + 1].start()
+                   if i + 1 < len(heads) else len(text)]
+        marks = list(token.finditer(seg))
+        units = []
+        for j, mark in enumerate(marks):
+            end = marks[j + 1].start() if j + 1 < len(marks) else len(seg)
+            body = seg[mark.end():end]
+            body = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", r"\1", body)
+            body = re.sub(r"\{\{[^{}]*\}\}", "", body)
+            body = clean_ws(body.replace("'''", "").replace("''", ""))
+            first = int(mark.group(1) or mark.group(2))
+            covered.append(first)
+            if mark.group(3):
+                covered.append(int(mark.group(3)))
+            assert body, f"Dhammapada verse {first} empty"
+            units.append({"n": first, "text": body})
+        assert units, f"Dhammapada chapter {i + 1} empty"
+        chapters.append({"n": i + 1, "units": units})
+    assert covered == list(range(1, 424)), \
+        f"verse coverage broken: {len(covered)} verses covered"
+    write({
+        "id": "dhammapada-muller",
+        "title": "Dhammapada",
+        "tradition": "Buddhism",
+        "translator": "F. Max Müller (1881)",
+        "year": 1881,
+        "license": "Public domain",
+        "source": {
+            "name": "Sacred Books of the East, vol. 10, via Wikisource",
+            "url": "https://en.wikisource.org/wiki/Dhammapada_(Muller)",
+        },
+        "description": "423 early Buddhist verses in 26 chapters, "
+                       "traditionally ascribed to the Buddha himself, "
+                       "in Max Müller's 1881 translation.",
+        "unitLabel": "verse",
+        "books": [{"name": "Dhammapada", "chapters": chapters}],
+    })
+
+
+def build_gita():
+    # Arnold's blank-verse Song Celestial: CHAPTER <roman> headings,
+    # stanzas as blank-line-separated paragraphs, each chapter closed
+    # by a "HERE ENDETH CHAPTER ..." colophon. Footnote markers
+    # [FN#n] and the dots-only omission line in ch. XVI are dropped;
+    # preface/dedication/footnotes are not part of the poem.
+    text = open(os.path.join(RAW, "bhagavad-gita-arnold-2388.txt"),
+                encoding="utf-8").read()
+    heads = list(re.finditer(r"(?m)^\s*CHAPTER ([IVX]+)\s*$", text))
+    assert [roman(m.group(1)) for m in heads] == list(range(1, 19))
+    chapters = []
+    for i, head in enumerate(heads):
+        seg = text[head.end():heads[i + 1].start()
+                   if i + 1 < len(heads) else len(text)]
+        seg = re.split(r"(?m)^\s*HERE END", seg)[0]
+        seg = re.sub(r"\[FN#[^\]]*\]", "", seg)
+        paras = [clean_ws(p) for p in seg.strip().split("\n\n")]
+        paras = [p for p in paras if p and set(p) - {".", " "}]
+        assert paras, f"Gita chapter {i + 1} empty"
+        chapters.append({
+            "n": i + 1,
+            "units": [{"n": j + 1, "text": p} for j, p in enumerate(paras)],
+        })
+    write({
+        "id": "bhagavad-gita-arnold",
+        "title": "Bhagavad Gita",
+        "tradition": "Hinduism",
+        "translator": "Edwin Arnold, The Song Celestial (1885)",
+        "year": 1885,
+        "license": "Public domain",
+        "source": {
+            "name": "The Song Celestial, Project Gutenberg #2388",
+            "url": "https://www.gutenberg.org/ebooks/2388",
+        },
+        "description": "Krishna's counsel to Arjuna on the battlefield "
+                       "of Kurukshetra, composed c. 2nd century BCE–2nd "
+                       "century CE, in Edwin Arnold's poetic blank-verse "
+                       "translation, The Song Celestial. 18 chapters.",
+        "unitLabel": "stanza",
+        "books": [{"name": "Bhagavad Gita", "chapters": chapters}],
+    })
+
+
+def build_analects():
+    # Legge: BOOK <roman>. <title> headings, CHAP. <roman>. chapters
+    # (499 in all), numbered paragraphs indented 8 spaces; a chapter
+    # with no numbered paragraphs is a single unit. A handful of
+    # chapter headings are misprinted in the Gutenberg text (e.g.
+    # book III ch. 23 headed XXXII) and one paragraph number too
+    # (13.20 prints 1, 3, 3, 4), so chapters and units are numbered
+    # by position, which is the text's own sequence.
+    text = open(os.path.join(RAW, "analects-legge-3330.txt"),
+                encoding="utf-8").read()
+    text = text[text.index("BOOK I."):text.index("*** END OF")]
+    book_heads = list(re.finditer(r"(?m)^BOOK ([IVX]+)\.\s+(.+?)\.?\s*$", text))
+    assert [roman(m.group(1)) for m in book_heads] == list(range(1, 21))
+    books = []
+    for i, head in enumerate(book_heads):
+        seg = text[head.end():book_heads[i + 1].start()
+                   if i + 1 < len(book_heads) else len(text)]
+        chap_heads = list(re.finditer(
+            r"(?m)^\s*(?:CHAP\.?|CHAPTER) ([IVXL]+)\.?\s+", seg))
+        assert chap_heads, f"Analects book {i + 1} has no chapters"
+        chapters = []
+        for j, chap in enumerate(chap_heads):
+            cseg = seg[chap.end():chap_heads[j + 1].start()
+                       if j + 1 < len(chap_heads) else len(seg)]
+            # Line/page-broken compounds ("Tsze-\nchang", "Po-\n\nkwo");
+            # the one split word, "adminis-\n\ntrative", rejoins whole.
+            cseg = cseg.replace("adminis-\n\ntrative", "administrative")
+            cseg = re.sub(r"(?<!-)-\n+", "-", cseg)  # not "--" dashes
+            # Split on numbered-paragraph markers: "1. " opening the
+            # chapter, then 8-space-indented "N. " lines.
+            parts = re.split(r"(?m)^ {8}\d+\.\s+", cseg)
+            parts[0] = re.sub(r"^\d+\.\s+", "", parts[0])
+            units = [clean_ws(p) for p in parts]
+            units = [u for u in units if u]
+            assert units, f"Analects {i + 1}.{j + 1} empty"
+            chapters.append({
+                "n": j + 1,
+                "units": [{"n": k + 1, "text": u}
+                          for k, u in enumerate(units)],
+            })
+        title = re.sub(r"'([A-Z])", lambda m: "'" + m.group(1).lower(),
+                       head.group(2).title())
+        books.append({"name": f"Book {i + 1} ({title})",
+                      "chapters": chapters})
+    write({
+        "id": "analects-legge",
+        "title": "Analects",
+        "tradition": "Confucianism",
+        "translator": "James Legge (1861)",
+        "year": 1861,
+        "license": "Public domain",
+        "source": {
+            "name": "The Analects of Confucius, Project Gutenberg #3330",
+            "url": "https://www.gutenberg.org/ebooks/3330",
+        },
+        "description": "Sayings of Confucius and his disciples, "
+                       "compiled in the Warring States period, in James "
+                       "Legge's 1861 translation. 20 books.",
+        "unitLabel": "paragraph",
+        "books": books,
+    })
+
+
+def build_meditations():
+    # Long's Thoughts: books headed by a bare roman numeral, sections
+    # numbered at paragraph starts (section 1 of each book unnumbered),
+    # editorial footnotes as paragraphs indented exactly 4 spaces
+    # (quoted verse is indented deeper and kept). Footnote markers
+    # [A]-[D], corrupt-text "+" marks, and _italic_ underscores are
+    # stripped; bracketed editorial insertions stay. The biographical
+    # sketch, philosophy essay, and indexes are not part of the work.
+    # One chapter per book, units = the book's own sections.
+    text = open(os.path.join(RAW, "meditations-long-15877.txt"),
+                encoding="utf-8").read()
+    text = text[text.index("\nTHE THOUGHTS\n\nOF\n\nMARCUS"):
+                text.index("\nINDEXES.")]
+    heads = list(re.finditer(r"(?m)^([IVX]+)\.\s*$", text))
+    assert [roman(m.group(1)) for m in heads] == list(range(1, 13))
+    books = []
+    for i, head in enumerate(heads):
+        seg = text[head.end():heads[i + 1].start()
+                   if i + 1 < len(heads) else len(text)]
+        paras = [p for p in seg.strip().split("\n\n") if p.strip()]
+        paras = [p for p in paras if not re.match(r" {4}\S", p)]
+        units = []
+        for p in paras:
+            m = re.match(r"(\d+)\.\s+", p)
+            if m:
+                units.append([int(m.group(1)), p[m.end():]])
+            elif units:
+                units[-1][1] += "\n\n" + p
+            else:
+                units.append([1, p])
+        assert [n for n, _ in units] == list(range(1, len(units) + 1)), \
+            f"Meditations book {i + 1} section sequence broken"
+        cleaned = []
+        for n, body in units:
+            body = re.sub(r"\[[A-D]\]", "", body)
+            body = re.sub(r"\[\[?Greek: ([^\]]+)\]\]?", r"\1", body)
+            body = body.replace("+", "").replace("_", "")
+            cleaned.append({"n": n, "text": clean_ws(body)})
+        books.append({"name": f"Book {i + 1}",
+                      "chapters": [{"n": 1, "units": cleaned}]})
+    write({
+        "id": "meditations-long",
+        "title": "Meditations",
+        "tradition": "Stoicism",
+        "translator": "George Long (1862)",
+        "year": 1862,
+        "license": "Public domain",
+        "source": {
+            "name": "Thoughts of Marcus Aurelius Antoninus, "
+                    "Project Gutenberg #15877",
+            "url": "https://www.gutenberg.org/ebooks/15877",
+        },
+        "description": "Marcus Aurelius' private notebook, written "
+                       "AD 161–180, in George Long's 1862 translation "
+                       "(published as Thoughts of Marcus Aurelius "
+                       "Antoninus). 12 books.",
+        "unitLabel": "section",
+        "books": books,
+    })
+
+
+BUILDERS = [
+    (build_kjv, ["kjva.json"]),
+    (build_web, ["web-helloao.json"]),
+    (build_tao, ["tao-teh-king-legge-1891.txt"]),
+    (build_enoch, ["lost/enoch-wikitext.json"]),
+    (build_jasher, ["lost/jasher-chapters.json", "lost/jasher-wikitext.json"]),
+    (build_thomas, ["thomas-mattison.html"]),
+    (build_dhammapada, ["dhammapada-muller-wikitext.json"]),
+    (build_gita, ["bhagavad-gita-arnold-2388.txt"]),
+    (build_analects, ["analects-legge-3330.txt"]),
+    (build_meditations, ["meditations-long-15877.txt"]),
+]
+
 if __name__ == "__main__":
-    build_kjv()
-    build_web()
-    build_tao()
-    build_enoch()
-    build_jasher()
+    for builder, raw_files in BUILDERS:
+        missing = [f for f in raw_files
+                   if not os.path.exists(os.path.join(RAW, f))]
+        if missing:
+            print(f"skip {builder.__name__}: missing "
+                  + ", ".join(missing))
+            continue
+        builder()
