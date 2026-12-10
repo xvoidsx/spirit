@@ -69,14 +69,25 @@ read the same corpus. See `AGENTS.md` for the format spec and
 
 ## roadmap
 
+Ideas noted 2026-12-09, roughly in build order:
+
 - Berean Standard Bible (public domain since 2023)
+- **Parallel columns** — KJV beside WEB beside BSB, same chapter,
+  synced scroll. The study view.
+- **Daily passage**, rotating traditions (a psalm, a Tao chapter, a
+  Dhammapada verse) — plus a navi waybar/conky module showing today's
+  passage on the desktop, click to open spirit at that spot
+- **Highlights & margin notes** — select a verse, highlight it, attach
+  a thought; stored locally in a plain file you own, exportable
+- **Listen mode** — Piper TTS reading aloud, chapter by chapter
+- **Verse cards** — select a verse, export a nightshadeNeon image card
+  for sharing (neighborli/Harbor), no engagement bait
 - Book of Jubilees (Charles) — waiting on a clean proofread source;
   the Gospel of Thomas has no public-domain English translation yet
 - More traditions: Upanishads & Dhammapada (Müller), Bhagavad Gita,
-  Meditations — all public-domain translations
-- Parallel columns (KJV beside WEB beside BSB)
-- Daily passage, rotating traditions
-- Reading plans, notes
+  Analects (Legge), Meditations — all public-domain translations
+- Reading plans
+- Search across the whole shelf, not just the open text
 - TUI sibling on the same corpus
 - naviApps listing as an optional navi install
 
