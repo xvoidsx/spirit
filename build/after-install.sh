@@ -1,5 +1,5 @@
 #!/bin/bash
-# spirit postinst (electron-builder linux.afterInstall).
+# spirit postinst (electron-builder deb.afterInstall).
 # A custom afterInstall REPLACES electron-builder's default template,
 # so the update-alternatives symlink and chrome-sandbox handling from
 # that template are reproduced here, plus permission healing:

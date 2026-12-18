@@ -20,10 +20,12 @@
         "AppImage",
         "deb"
       ],
-      "maintainer": "xvoidsx",
-      "afterInstall": "build/after-install.sh"
+      "maintainer": "xvoidsx"
     },
-    "productName": "spirit"
+    "productName": "spirit",
+    "deb": {
+      "afterInstall": "build/after-install.sh"
+    }
   },
   "description": "a beautiful reader for various spiritual texts",
   "devDependencies": {
