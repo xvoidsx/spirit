@@ -59,6 +59,8 @@
         <span id="crumb" class="app-bar-title"></span>
         <button id="next-ch" class="icon-btn" title="Next chapter (])"
                 aria-label="Next chapter">›</button>
+        <button id="picker-btn" class="icon-btn" title="Book picker (g)"
+                aria-label="Open book picker">☰</button>
         <span class="spacer"></span>
         <div class="search-field" role="search">
           <span class="search-icon" aria-hidden="true">⌕</span>
@@ -86,6 +88,18 @@
     </main>
   </section>
 
+</div>
+
+<!-- Book picker sheet: calm grouped list, counts, current dot -->
+<div id="picker" class="dialog-scrim" hidden>
+  <div class="picker-sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="picker-head">
+      <h2 id="picker-title"></h2>
+      <span id="picker-count" class="picker-count"></span>
+    </div>
+    <div id="picker-books" class="picker-books"></div>
+    <p class="picker-hint">↑ ↓ ← → move · Enter open · Esc close</p>
+  </div>
 </div>
 
 <!-- Bookmark label dialog (M3 basic dialog) -->

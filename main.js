@@ -17,10 +17,12 @@ ipcMain.handle('corpus:list', () => {
     meta.chapterCount = books.reduce((n, b) => n + b.chapters.length, 0);
     return meta;
   });
-  // Shelf order: Bibles first, then lost books, then other traditions.
-  const order = { Christianity: 0, 'Lost Books': 1 };
+  // Shelf order: Bibles first, then lost books and the Gnostic
+  // shelf beside them, then the other traditions.
+  const order = { Christianity: 0, 'Lost Books': 1, Gnostic: 2 };
   return texts.sort((a, b) =>
-    (order[a.tradition] ?? 2) - (order[b.tradition] ?? 2) ||
+    (order[a.tradition] ?? 3) - (order[b.tradition] ?? 3) ||
+    a.tradition.localeCompare(b.tradition) ||
     a.title.localeCompare(b.title));
 });
 

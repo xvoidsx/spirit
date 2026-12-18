@@ -36,7 +36,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 document.addEventListener('pointerdown', (e) => {
   if (reducedMotion.matches) return;
   const host = e.target.closest(
-    'button, .card, .chip, .continue-card, .result, .toc-book > button');
+    'button, .card, .chip, .continue-card, .result, .toc-book > button, .picker-book');
   if (!host || host.disabled) return;
   const rect = host.getBoundingClientRect();
   const size = Math.max(rect.width, rect.height);
@@ -125,9 +125,15 @@ function renderShelf() {
   // Shelf grouped by tradition, cards in a responsive grid.
   const traditions = [...new Set(matches.map((t) => t.tradition))];
   for (const tradition of traditions) {
+    const inTradition = matches.filter((t) => t.tradition === tradition);
     const head = document.createElement('div');
     head.className = 'tradition';
-    head.textContent = tradition;
+    const name = document.createElement('span');
+    name.textContent = tradition;
+    const count = document.createElement('span');
+    count.className = 'tradition-count';
+    count.textContent = `${inTradition.length} ${inTradition.length === 1 ? 'text' : 'texts'}`;
+    head.append(name, count);
     shelf.appendChild(head);
     const grid = document.createElement('div');
     grid.className = 'shelf-grid';
@@ -135,11 +141,16 @@ function renderShelf() {
       const card = document.createElement('button');
       card.className = 'card';
       card.innerHTML =
-        '<div class="eyebrow"></div><h3></h3><div class="meta"></div><p></p>';
+        '<div class="eyebrow"></div><h3></h3><div class="meta"></div><p></p>' +
+        '<div class="card-count"></div>';
       card.querySelector('.eyebrow').textContent = meta.tradition;
       card.querySelector('h3').textContent = meta.title;
       card.querySelector('.meta').textContent =
         `${meta.translator} · ${meta.license}`;
+      card.querySelector('.card-count').textContent =
+        meta.bookCount > 1
+          ? `${meta.bookCount} books · ${meta.chapterCount} chapters`
+          : `${meta.chapterCount} ${meta.chapterCount === 1 ? 'chapter' : 'chapters'}`;
       card.querySelector('p').textContent = meta.description;
       card.onclick = () => openText(meta.id, true);
       grid.appendChild(card);
@@ -183,7 +194,16 @@ function buildToc() {
     wrap.className = 'toc-book' +
       (bi === bookIdx ? ' open active' : '');
     const btn = document.createElement('button');
-    btn.textContent = book.name;
+    const dot = document.createElement('span');
+    dot.className = 'toc-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.className = 'toc-book-name';
+    label.textContent = book.name;
+    const count = document.createElement('span');
+    count.className = 'toc-count';
+    count.textContent = book.chapters.length;
+    btn.append(dot, label, count);
     btn.setAttribute('aria-expanded', String(bi === bookIdx));
     if (bi === bookIdx) btn.setAttribute('aria-current', 'true');
     btn.onclick = () => {
@@ -301,6 +321,76 @@ function savePosition() {
     updated: Date.now(),
   };
   store.set('positions', positions);
+}
+
+/* ---------------- book picker sheet ----------------
+   The calm grouped list: sections as shelves, chapter counts
+   right-aligned, a dot on the book you're in, two columns when
+   the window is wide. Keyboard-first: g opens, arrows move. */
+
+let pickerReturnFocus = null;
+
+function openPicker() {
+  if (!current) return;
+  pickerReturnFocus = document.activeElement;
+  $('#picker-title').textContent = current.title;
+  $('#picker-count').textContent =
+    `${current.books.length} ${current.books.length === 1 ? 'book' : 'books'}`;
+  const list = $('#picker-books');
+  list.innerHTML = '';
+  list.classList.toggle('two-col', current.books.length > 12);
+  let lastSection = null;
+  current.books.forEach((book, bi) => {
+    if (book.section && book.section !== lastSection) {
+      lastSection = book.section;
+      const inSection = current.books.filter((b) => b.section === book.section);
+      const head = document.createElement('div');
+      head.className = 'picker-section';
+      const name = document.createElement('span');
+      name.textContent = book.section;
+      const count = document.createElement('span');
+      count.className = 'picker-count';
+      count.textContent = `${inSection.length} books`;
+      head.append(name, count);
+      list.appendChild(head);
+    }
+    const row = document.createElement('button');
+    row.className = 'picker-book' + (bi === bookIdx ? ' current' : '');
+    const dot = document.createElement('span');
+    dot.className = 'toc-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.className = 'toc-book-name';
+    label.textContent = book.name;
+    const count = document.createElement('span');
+    count.className = 'toc-count';
+    count.textContent = book.chapters.length;
+    row.append(dot, label, count);
+    row.setAttribute('aria-label',
+      `${book.name}, ${book.chapters.length} chapters`);
+    if (bi === bookIdx) row.setAttribute('aria-current', 'true');
+    row.onclick = () => { closePicker(); gotoChapter(bi, 0, 0); };
+    list.appendChild(row);
+  });
+  $('#picker').hidden = false;
+  const currentRow = list.querySelector('.picker-book.current')
+    || list.querySelector('.picker-book');
+  currentRow?.focus();
+  currentRow?.scrollIntoView({ block: 'center' });
+}
+
+function closePicker() {
+  $('#picker').hidden = true;
+  (pickerReturnFocus || $('#page')).focus?.();
+  pickerReturnFocus = null;
+}
+
+function pickerMove(delta) {
+  const rows = [...document.querySelectorAll('.picker-book')];
+  const i = rows.indexOf(document.activeElement);
+  const next = rows[Math.min(rows.length - 1, Math.max(0, (i < 0 ? 0 : i + delta)))];
+  next?.focus();
+  next?.scrollIntoView({ block: 'nearest' });
 }
 
 /* ---------------- panels (M3 sheets) ---------------- */
@@ -468,6 +558,10 @@ function runSearch(query) {
 $('#back-btn').onclick = () => { savePosition(); showLibrary(); };
 $('#prev-ch').onclick = () => stepChapter(-1);
 $('#next-ch').onclick = () => stepChapter(1);
+$('#picker-btn').onclick = openPicker;
+$('#picker').addEventListener('pointerdown', (e) => {
+  if (e.target === e.currentTarget) closePicker(); // scrim click
+});
 $('#bookmark-btn').onclick = addBookmark;
 $('#bookmarks-btn').onclick = () =>
   $('#bookmarks-panel').hidden ? showBookmarks() : hidePanels();
@@ -507,11 +601,39 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); closeBookmarkDialog(); }
     return;
   }
+  // Book picker sheet owns the keyboard while open.
+  if (!$('#picker').hidden) {
+    const twoCol = $('#picker-books').classList.contains('two-col');
+    switch (e.key) {
+      case 'Escape': e.preventDefault(); closePicker(); break;
+      case 'ArrowDown': case 'j': e.preventDefault(); pickerMove(1); break;
+      case 'ArrowUp': case 'k': e.preventDefault(); pickerMove(-1); break;
+      case 'ArrowRight': case 'l':
+        e.preventDefault(); pickerMove(twoCol ? Math.ceil(
+          document.querySelectorAll('.picker-book').length / 2) : 1); break;
+      case 'ArrowLeft': case 'h':
+        e.preventDefault(); pickerMove(twoCol ? -Math.ceil(
+          document.querySelectorAll('.picker-book').length / 2) : -1); break;
+      case 'Enter': document.activeElement?.click(); break;
+    }
+    return;
+  }
   const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
 
   if ($('#reader').hidden) {
-    // Library: / focuses the shelf search, Esc clears it.
-    if (e.key === '/' && !typing) { $('#lib-search').focus(); e.preventDefault(); }
+    // Library: / focuses the shelf search, Esc clears it,
+    // j/k (or arrows) walk the shelf cards.
+    if (['j', 'k', 'ArrowDown', 'ArrowUp'].includes(e.key) && !typing) {
+      const cards = [...document.querySelectorAll('.card')];
+      const i = cards.indexOf(document.activeElement);
+      const delta = (e.key === 'j' || e.key === 'ArrowDown') ? 1 : -1;
+      const next = cards[Math.min(cards.length - 1,
+        Math.max(0, i < 0 ? 0 : i + delta))];
+      next?.focus();
+      next?.scrollIntoView({ block: 'nearest' });
+      e.preventDefault();
+    }
+    else if (e.key === '/' && !typing) { $('#lib-search').focus(); e.preventDefault(); }
     else if (e.key === 'Escape' && typing) {
       const input = $('#lib-search');
       input.value = '';
@@ -538,6 +660,7 @@ document.addEventListener('keydown', (e) => {
     case ']': stepChapter(1); break;
     case '/': $('#search').focus(); e.preventDefault(); break;
     case 'b': addBookmark(); break;
+    case 'g': openPicker(); break;
   }
 });
 
