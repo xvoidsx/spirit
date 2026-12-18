@@ -20,7 +20,8 @@
         "AppImage",
         "deb"
       ],
-      "maintainer": "xvoidsx"
+      "maintainer": "xvoidsx",
+      "afterInstall": "build/after-install.sh"
     },
     "productName": "spirit"
   },
@@ -37,6 +38,6 @@
     "pack": "umask 022 && electron-builder --dir",
     "start": "electron ."
   },
-  "version": "0.4.1",
+  "version": "0.4.2",
   "homepage": "https://github.com/xvoidsx/spirit"
 }

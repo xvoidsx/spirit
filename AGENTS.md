@@ -60,6 +60,13 @@ unit numbers are the text's own numbering, not array indexes.
   after a local pack.
 - Workflow files (`.github/workflows/`) go through the Contents API —
   the Git Data API rejects them.
+- Packaging permissions: build scripts force `umask 022` (a 0007-umask
+  sandbox once shipped `/opt/spirit` as 0770 root-only), and
+  `build/after-install.sh` (linux.afterInstall) heals modes on every
+  install — dpkg upgrades don't reset modes on pre-existing dirs, so
+  a bad install otherwise stays broken through correct upgrades. A
+  custom afterInstall replaces electron-builder's default template;
+  keep its symlink + chrome-sandbox logic in ours.
 
 ## Verify
 
